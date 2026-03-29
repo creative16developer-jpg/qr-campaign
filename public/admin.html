@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Campaign — Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand:#1a56db; --brand-light:#e8f0fe; --brand-dark:#0f3a9e;
+    --success:#0d7a4e; --success-light:#e6f6f0;
+    --warning-light:#fef3c7; --warning:#92400e;
+    --danger:#dc2626; --danger-light:#fee2e2;
+    --text:#0f172a; --text-muted:#64748b; --text-faint:#94a3b8;
+    --bg:#f1f5f9; --surface:#fff;
+    --border:rgba(15,23,42,0.09); --border-strong:rgba(15,23,42,0.16);
+    --sidebar:#0f172a; --radius:12px; --radius-sm:8px;
+  }
+  html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);}
+  .app{display:flex;height:100vh;overflow:hidden;}
+
+  /* Login overlay */
+  .login-overlay{position:fixed;inset:0;background:#0f172a;display:flex;align-items:center;justify-content:center;z-index:999;}
+  .login-box{background:#1e293b;border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:36px 32px;width:340px;text-align:center;}
+  .login-logo{width:52px;height:52px;border-radius:14px;background:var(--brand);margin:0 auto 20px;display:flex;align-items:center;justify-content:center;}
+  .login-logo svg{width:24px;height:24px;stroke:#fff;}
+  .login-title{font-family:'Instrument Serif',serif;font-size:22px;color:#fff;margin-bottom:6px;}
+  .login-sub{font-size:13px;color:rgba(255,255,255,0.45);margin-bottom:24px;}
+  .login-input{width:100%;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:11px 14px;font-size:14px;color:#fff;font-family:'DM Sans',sans-serif;margin-bottom:12px;outline:none;}
+  .login-input:focus{border-color:var(--brand);}
+  .login-btn{width:100%;padding:12px;background:var(--brand);color:#fff;border:none;border-radius:8px;font-size:14px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;}
+  .login-err{color:#f87171;font-size:12px;margin-top:8px;display:none;}
+
+  /* Sidebar */
+  .sidebar{width:220px;background:var(--sidebar);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+  .sb-logo{padding:22px 18px 18px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;gap:10px;}
+  .sb-logo-icon{width:32px;height:32px;border-radius:8px;background:var(--brand);display:flex;align-items:center;justify-content:center;}
+  .sb-logo-icon svg{width:15px;height:15px;stroke:#fff;}
+  .sb-logo-text{font-family:'Instrument Serif',serif;font-size:16px;color:#fff;}
+  .sb-logo-sub{font-size:10px;color:rgba(255,255,255,0.3);}
+  .nav-sec{padding:18px 10px 6px;}
+  .nav-sec-lbl{font-size:9px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,0.25);padding:0 8px;margin-bottom:5px;}
+  .nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,0.5);font-size:13px;transition:all .15s;margin-bottom:2px;}
+  .nav-item:hover{background:rgba(255,255,255,0.06);color:#fff;}
+  .nav-item.active{background:rgba(26,86,219,0.3);color:#93b4f8;}
+  .nav-item svg{width:14px;height:14px;flex-shrink:0;}
+  .nav-badge{margin-left:auto;background:var(--brand);color:#fff;font-size:9px;font-weight:500;padding:2px 6px;border-radius:10px;}
+  .sb-bottom{margin-top:auto;padding:14px 10px;border-top:1px solid rgba(255,255,255,0.07);}
+  .sb-user{display:flex;align-items:center;gap:9px;}
+  .sb-avatar{width:30px;height:30px;border-radius:50%;background:rgba(26,86,219,0.4);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#93b4f8;}
+  .sb-name{font-size:12px;color:#fff;font-weight:500;}
+  .sb-role{font-size:10px;color:rgba(255,255,255,0.3);}
+  .logout-btn{margin-top:10px;width:100%;padding:7px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:6px;color:rgba(255,255,255,0.4);font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;}
+
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+  .tb-left{display:flex;align-items:center;gap:12px;}
+  .tb-page{font-size:14px;font-weight:500;color:var(--text);}
+  .tb-right{display:flex;align-items:center;gap:8px;}
+  .tb-btn{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--radius-sm);font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-muted);transition:all .15s;}
+  .tb-btn:hover{background:var(--bg);}
+  .tb-btn.primary{background:var(--brand);color:#fff;border-color:var(--brand);}
+  .tb-btn svg{width:13px;height:13px;}
+  .content{flex:1;overflow-y:auto;padding:22px 24px;}
+
+  /* Views */
+  .view{display:none;animation:fadeIn .2s ease;}
+  .view.active{display:block;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Stats */
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;}
+  .stat-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+  .stat-icon{width:34px;height:34px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;}
+  .stat-icon svg{width:15px;height:15px;}
+  .stat-icon.blue{background:var(--brand-light);}
+  .stat-icon.blue svg{stroke:var(--brand);}
+  .stat-icon.green{background:var(--success-light);}
+  .stat-icon.green svg{stroke:var(--success);}
+  .stat-icon.amber{background:var(--warning-light);}
+  .stat-icon.amber svg{stroke:#d97706;}
+  .stat-delta{font-size:10px;font-weight:500;padding:2px 7px;border-radius:20px;}
+  .stat-delta.up{background:var(--success-light);color:var(--success);}
+  .stat-value{font-size:26px;font-weight:500;color:var(--text);line-height:1;margin-bottom:4px;}
+  .stat-label{font-size:11px;color:var(--text-muted);}
+  .loading-val{display:inline-block;width:60px;height:26px;background:var(--bg);border-radius:4px;animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+  /* Charts */
+  .charts-row{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:20px;}
+  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;}
+  .chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .chart-title{font-size:13px;font-weight:500;color:var(--text);}
+  .chart-sub{font-size:11px;color:var(--text-faint);margin-top:2px;}
+  .city-list{display:flex;flex-direction:column;gap:10px;}
+  .city-row{}
+  .city-meta{display:flex;justify-content:space-between;margin-bottom:4px;}
+  .city-name{font-size:12px;color:var(--text);}
+  .city-count{font-size:12px;font-weight:500;color:var(--text);}
+  .city-track{height:5px;background:var(--bg);border-radius:3px;}
+  .city-fill{height:5px;border-radius:3px;background:var(--brand);}
+
+  /* Tables */
+  .bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}
+  .table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+  .table-hdr{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .table-title{font-size:13px;font-weight:500;color:var(--text);}
+  .table-link{font-size:11px;color:var(--brand);cursor:pointer;border:none;background:none;font-family:'DM Sans',sans-serif;}
+  table{width:100%;border-collapse:collapse;}
+  th{padding:9px 14px;text-align:left;font-size:10px;font-weight:500;color:var(--text-faint);border-bottom:1px solid var(--border);background:var(--bg);letter-spacing:.03em;}
+  td{padding:10px 14px;font-size:12px;color:var(--text-muted);border-bottom:1px solid var(--border);}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:rgba(241,245,249,.6);}
+  .td-p{color:var(--text);font-weight:500;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500;}
+  .bg{background:var(--brand-light);color:var(--brand);}
+  .gg{background:var(--success-light);color:var(--success);}
+  .ga{background:var(--warning-light);color:var(--warning);}
+  .gr{background:var(--bg);color:var(--text-muted);border:1px solid var(--border);}
+
+  /* QR Grid */
+  .sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .sec-title{font-size:15px;font-weight:500;color:var(--text);}
+  .sec-sub{font-size:12px;color:var(--text-muted);margin-top:2px;}
+  .qr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+  .qr-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;cursor:pointer;transition:border-color .15s;}
+  .qr-card:hover{border-color:var(--brand);}
+  .qr-card-top{display:flex;justify-content:space-between;margin-bottom:12px;}
+  .qr-thumb{width:48px;height:48px;border-radius:var(--radius-sm);background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;}
+  .qr-thumb svg{width:26px;height:26px;stroke:var(--text-faint);}
+  .qr-thumb img{width:44px;height:44px;object-fit:contain;border-radius:6px;}
+  .qr-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px;}
+  .qr-loc{font-size:11px;color:var(--text-muted);margin-bottom:12px;}
+  .qr-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+  .qr-sv{font-size:18px;font-weight:500;color:var(--text);}
+  .qr-sl{font-size:10px;color:var(--text-faint);margin-top:1px;}
+  .qr-footer{display:flex;gap:6px;border-top:1px solid var(--border);padding-top:10px;}
+  .qr-btn{flex:1;padding:6px;text-align:center;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--text-muted);cursor:pointer;background:none;font-family:'DM Sans',sans-serif;transition:all .15s;text-decoration:none;}
+  .qr-btn:hover{background:var(--bg);}
+  .qr-btn.p{background:var(--brand-light);color:var(--brand);border-color:rgba(26,86,219,.2);}
+  .new-qr-card{background:var(--surface);border:1.5px dashed var(--border-strong);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:180px;text-align:center;gap:8px;cursor:pointer;transition:border-color .15s;}
+  .new-qr-card:hover{border-color:var(--brand);}
+  .new-qr-icon{width:40px;height:40px;border-radius:50%;background:var(--brand-light);display:flex;align-items:center;justify-content:center;}
+  .new-qr-icon svg{width:18px;height:18px;stroke:var(--brand);}
+
+  /* Filter bar */
+  .filter-bar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  .f-input{flex:1;min-width:180px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:8px 12px;font-size:12px;font-family:'DM Sans',sans-serif;color:var(--text);background:var(--surface);outline:none;}
+  .f-input:focus{border-color:var(--brand);}
+  .f-select{border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:8px 10px;font-size:12px;font-family:'DM Sans',sans-serif;color:var(--text-muted);background:var(--surface);}
+  .exp-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--success-light);color:var(--success);border:1px solid rgba(13,122,78,.2);border-radius:var(--radius-sm);font-size:12px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;text-decoration:none;}
+  .exp-btn svg{width:12px;height:12px;stroke:var(--success);}
+  .pag{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--border);}
+  .pag-info{font-size:11px;color:var(--text-faint);}
+  .pag-btns{display:flex;gap:3px;}
+  .pag-btn{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid var(--border);font-size:11px;color:var(--text-muted);cursor:pointer;background:var(--surface);}
+  .pag-btn.active{background:var(--brand);color:#fff;border-color:var(--brand);}
+
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,0.45);z-index:500;display:none;align-items:center;justify-content:center;}
+  .modal-bg.open{display:flex;}
+  .modal{background:var(--surface);border-radius:var(--radius);padding:28px 28px 24px;width:440px;max-width:90vw;}
+  .modal-title{font-size:17px;font-weight:500;color:var(--text);margin-bottom:4px;}
+  .modal-sub{font-size:13px;color:var(--text-muted);margin-bottom:22px;}
+  .modal-field{margin-bottom:14px;}
+  .modal-label{display:block;font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:5px;}
+  .modal-input{width:100%;border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:10px 12px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text);background:var(--surface);outline:none;}
+  .modal-input:focus{border-color:var(--brand);}
+  .modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;}
+  .modal-cancel{padding:9px 18px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text-muted);background:var(--surface);cursor:pointer;}
+  .modal-submit{padding:9px 22px;background:var(--brand);color:#fff;border:none;border-radius:var(--radius-sm);font-size:13px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;}
+  .modal-result{margin-top:16px;padding:14px;background:var(--bg);border-radius:var(--radius-sm);display:none;}
+  .modal-result-title{font-size:12px;font-weight:500;color:var(--text);margin-bottom:6px;}
+  .modal-result-url{font-size:11px;color:var(--brand);word-break:break-all;margin-bottom:10px;}
+  .modal-qr-img{width:120px;height:120px;border-radius:8px;border:1px solid var(--border);}
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<div class="login-overlay" id="login-overlay">
+  <div class="login-box">
+    <div class="login-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+        <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+      </svg>
+    </div>
+    <div class="login-title">Admin Login</div>
+    <div class="login-sub">Enter your API key to continue</div>
+    <input class="login-input" type="password" id="api-key-input" placeholder="API Key" autocomplete="off">
+    <button class="login-btn" onclick="doLogin()">Sign in</button>
+    <div class="login-err" id="login-err">Invalid API key. Try again.</div>
+  </div>
+</div>
+
+<!-- Generate QR Modal -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="modal-title">Generate new QR code</div>
+    <div class="modal-sub">A unique tracked QR image will be created instantly</div>
+    <div class="modal-field">
+      <label class="modal-label">Label / name *</label>
+      <input class="modal-input" id="m-label" placeholder="e.g. Ring Road Poster">
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Location</label>
+      <input class="modal-input" id="m-location" placeholder="e.g. Adajan, Surat">
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Campaign</label>
+      <input class="modal-input" id="m-campaign" value="Pre-Launch 2026">
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Target URL (landing page) *</label>
+      <input class="modal-input" id="m-url" placeholder="https://yoursite.com">
+    </div>
+    <div class="modal-result" id="modal-result">
+      <div class="modal-result-title">QR code generated!</div>
+      <div class="modal-result-url" id="result-url"></div>
+      <img class="modal-qr-img" id="result-img" src="" alt="QR Code">
+      <div style="margin-top:10px">
+        <a class="qr-btn p" id="result-dl" href="#" download style="display:inline-block;padding:7px 16px;font-size:12px;text-decoration:none;">Download PNG</a>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-submit" id="gen-btn" onclick="generateQR()">Generate QR</button>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="app" style="display:none">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+          <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+        </svg>
+      </div>
+      <div>
+        <div class="sb-logo-text">QR Campaign</div>
+        <div class="sb-logo-sub">Admin panel</div>
+      </div>
+    </div>
+    <div class="nav-sec">
+      <div class="nav-sec-lbl">Main</div>
+      <div class="nav-item active" onclick="showView('overview',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="13" y="3" width="8" height="7"/><rect x="3" y="13" width="7" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>
+        Overview
+      </div>
+      <div class="nav-item" onclick="showView('qrcodes',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        QR Codes
+        <span class="nav-badge" id="nb-qr">0</span>
+      </div>
+      <div class="nav-item" onclick="showView('scans',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Scan Events
+      </div>
+      <div class="nav-item" onclick="showView('submissions',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        Submissions
+        <span class="nav-badge" id="nb-sub">0</span>
+      </div>
+    </div>
+    <div class="nav-sec">
+      <div class="nav-sec-lbl">Export</div>
+      <div class="nav-item" id="exp-csv" onclick="exportFile('scans.csv')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Scans CSV
+      </div>
+      <div class="nav-item" onclick="exportFile('submissions.csv')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Submissions CSV
+      </div>
+      <div class="nav-item" onclick="exportFile('all.xlsx')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        All Data Excel
+      </div>
+    </div>
+    <div class="sb-bottom">
+      <div class="sb-user">
+        <div class="sb-avatar">AD</div>
+        <div><div class="sb-name">Admin</div><div class="sb-role">Campaign manager</div></div>
+      </div>
+      <button class="logout-btn" onclick="logout()">Sign out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-left">
+        <span class="tb-page" id="tb-title">Overview</span>
+        <span style="font-size:11px;color:var(--text-faint)">· Pre-launch Campaign 2026</span>
+      </div>
+      <div class="tb-right">
+        <button class="tb-btn" onclick="refreshAll()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+        <button class="tb-btn primary" onclick="openModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New QR Code
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- OVERVIEW -->
+      <div class="view active" id="view-overview">
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+              <span class="stat-delta up" id="d-scans-delta">Live</span>
+            </div>
+            <div class="stat-value" id="d-scans"><div class="loading-val"></div></div>
+            <div class="stat-label">Total QR scans</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+              <span class="stat-delta up" id="d-subs-delta">Live</span>
+            </div>
+            <div class="stat-value" id="d-subs"><div class="loading-val"></div></div>
+            <div class="stat-label">Form submissions</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+            </div>
+            <div class="stat-value" id="d-conv"><div class="loading-val"></div></div>
+            <div class="stat-label">Conversion rate</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+            </div>
+            <div class="stat-value" id="d-qrs"><div class="loading-val"></div></div>
+            <div class="stat-label">Active QR codes</div>
+          </div>
+        </div>
+
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <div><div class="chart-title">Scans over time</div><div class="chart-sub">Daily scan volume</div></div>
+            </div>
+            <canvas id="scanChart" height="90"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><div><div class="chart-title">Top cities</div><div class="chart-sub">By scan count</div></div></div>
+            <div class="city-list" id="city-list"><div class="loading-val" style="width:100%;height:120px;border-radius:8px"></div></div>
+          </div>
+        </div>
+
+        <div class="bottom-row">
+          <div class="table-card">
+            <div class="table-hdr">
+              <div class="table-title">Recent scans</div>
+              <button class="table-link" onclick="showView('scans',null)">View all →</button>
+            </div>
+            <table><thead><tr><th>QR Code</th><th>City</th><th>Device</th><th>Time</th></tr></thead>
+            <tbody id="recent-scans-body"><tr><td colspan="4" style="text-align:center;padding:20px;color:var(--text-faint)">Loading…</td></tr></tbody></table>
+          </div>
+          <div class="table-card">
+            <div class="table-hdr">
+              <div class="table-title">Recent submissions</div>
+              <button class="table-link" onclick="showView('submissions',null)">View all →</button>
+            </div>
+            <table><thead><tr><th>Name</th><th>Phone</th><th>City</th></tr></thead>
+            <tbody id="recent-subs-body"><tr><td colspan="3" style="text-align:center;padding:20px;color:var(--text-faint)">Loading…</td></tr></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR CODES -->
+      <div class="view" id="view-qrcodes">
+        <div class="sec-hdr">
+          <div><div class="sec-title">All QR codes</div><div class="sec-sub" id="qr-count-sub">Loading…</div></div>
+          <button class="tb-btn primary" onclick="openModal()">+ Generate new QR</button>
+        </div>
+        <div class="qr-grid" id="qr-grid"><div class="loading-val" style="height:200px;border-radius:12px"></div></div>
+      </div>
+
+      <!-- SCANS -->
+      <div class="view" id="view-scans">
+        <div class="filter-bar">
+          <input class="f-input" id="scan-search" placeholder="Search by city or QR code…" oninput="filterScans()">
+          <select class="f-select" id="scan-device" onchange="filterScans()">
+            <option value="">All devices</option>
+            <option value="mobile">Mobile</option>
+            <option value="desktop">Desktop</option>
+            <option value="tablet">Tablet</option>
+          </select>
+          <a class="exp-btn" id="scans-exp-btn" href="#" onclick="exportFile('scans.csv');return false;">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+          </a>
+        </div>
+        <div class="table-card">
+          <table><thead><tr><th>#</th><th>QR Code</th><th>City</th><th>Device</th><th>Date & time</th><th>Form submitted</th></tr></thead>
+          <tbody id="scans-body"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-faint)">Loading…</td></tr></tbody></table>
+          <div class="pag"><div class="pag-info" id="scans-pag-info"></div><div class="pag-btns" id="scans-pag"></div></div>
+        </div>
+      </div>
+
+      <!-- SUBMISSIONS -->
+      <div class="view" id="view-submissions">
+        <div class="filter-bar">
+          <input class="f-input" id="sub-search" placeholder="Search by name, phone, city…" oninput="filterSubs()">
+          <select class="f-select" id="sub-qr" onchange="filterSubs()"><option value="">All QR codes</option></select>
+          <a class="exp-btn" href="#" onclick="exportFile('all.xlsx');return false;">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export Excel
+          </a>
+        </div>
+        <div class="table-card">
+          <table><thead><tr><th>#</th><th>Name</th><th>Phone</th><th>City</th><th>IP City</th><th>QR Code</th><th>Date</th></tr></thead>
+          <tbody id="subs-body"><tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-faint)">Loading…</td></tr></tbody></table>
+          <div class="pag"><div class="pag-info" id="subs-pag-info"></div><div class="pag-btns" id="subs-pag"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+let API_KEY = '';
+let scanChart = null;
+let allScans = [], allSubs = [], allQRs = [];
+
+// ── Auth ────────────────────────────────────────────────────
+async function doLogin() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key) return;
+  const res = await fetch('/api/qr', { headers: { 'x-api-key': key } });
+  if (res.status === 401) {
+    document.getElementById('login-err').style.display = 'block'; return;
+  }
+  API_KEY = key;
+  localStorage.setItem('qr_api_key', key);
+  document.getElementById('login-overlay').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  refreshAll();
+}
+function logout() {
+  localStorage.removeItem('qr_api_key');
+  location.reload();
+}
+document.getElementById('api-key-input').addEventListener('keydown', e => { if (e.key==='Enter') doLogin(); });
+const saved = localStorage.getItem('qr_api_key');
+if (saved) { document.getElementById('api-key-input').value = saved; doLogin(); }
+
+// ── API helpers ─────────────────────────────────────────────
+async function api(path, opts={}) {
+  const res = await fetch('/api' + path, { headers: { 'x-api-key': API_KEY, 'Content-Type': 'application/json', ...(opts.headers||{}) }, ...opts });
+  return res.json();
+}
+
+// ── Navigation ───────────────────────────────────────────────
+const titles = { overview:'Overview', qrcodes:'QR Codes', scans:'Scan Events', submissions:'Submissions' };
+function showView(name, navEl) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+  else {
+    const idx = { overview:0, qrcodes:1, scans:2, submissions:3 }[name];
+    document.querySelectorAll('.nav-item')[idx]?.classList.add('active');
+  }
+  document.getElementById('tb-title').textContent = titles[name];
+  if (name==='scans') loadScans();
+  if (name==='submissions') loadSubs();
+  if (name==='qrcodes') loadQRCodes();
+}
+
+// ── Refresh all ──────────────────────────────────────────────
+async function refreshAll() {
+  await Promise.all([loadStats(), loadQRCodes()]);
+}
+
+// ── Stats ────────────────────────────────────────────────────
+async function loadStats() {
+  const data = await api('/export/stats');
+  if (!data.success) return;
+  const d = data.data;
+  document.getElementById('d-scans').textContent = d.totalScans.toLocaleString();
+  document.getElementById('d-subs').textContent  = d.totalSubmissions.toLocaleString();
+  document.getElementById('d-conv').textContent  = d.conversionRate + '%';
+  document.getElementById('nb-sub').textContent  = d.totalSubmissions;
+
+  // City list
+  const maxCount = d.byCity[0]?.count || 1;
+  document.getElementById('city-list').innerHTML = d.byCity.map(c => `
+    <div class="city-row">
+      <div class="city-meta"><span class="city-name">${c._id || 'Unknown'}</span><span class="city-count">${c.count}</span></div>
+      <div class="city-track"><div class="city-fill" style="width:${Math.round((c.count/maxCount)*100)}%"></div></div>
+    </div>`).join('') || '<div style="color:var(--text-faint);font-size:12px;text-align:center;padding:20px">No scan data yet</div>';
+
+  // Recent scans
+  document.getElementById('recent-scans-body').innerHTML = d.recentScans.map(s => `
+    <tr>
+      <td class="td-p">${s.qrLabel || '—'}</td>
+      <td>${s.city || '—'}</td>
+      <td>${s.device}</td>
+      <td>${new Date(s.createdAt).toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'})}</td>
+    </tr>`).join('') || '<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--text-faint)">No scans yet</td></tr>';
+
+  // Recent subs
+  document.getElementById('recent-subs-body').innerHTML = d.recentSubmissions.map(s => `
+    <tr>
+      <td class="td-p">${s.name}</td>
+      <td>${s.phone}</td>
+      <td>${s.location}</td>
+    </tr>`).join('') || '<tr><td colspan="3" style="text-align:center;padding:20px;color:var(--text-faint)">No submissions yet</td></tr>';
+
+  // Chart
+  const labels = d.byDay.map(x => { const d=new Date(x._id); return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}); });
+  const values = d.byDay.map(x => x.count);
+  if (scanChart) { scanChart.data.labels=labels; scanChart.data.datasets[0].data=values; scanChart.update(); }
+  else {
+    const ctx = document.getElementById('scanChart').getContext('2d');
+    scanChart = new Chart(ctx, {
+      type:'bar',
+      data:{ labels, datasets:[{ data:values, backgroundColor:'rgba(26,86,219,0.12)', borderColor:'#1a56db', borderWidth:1.5, borderRadius:4, borderSkipped:false }] },
+      options:{
+        responsive:true,
+        plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: c=>` ${c.raw} scans` } } },
+        scales:{
+          x:{ grid:{display:false}, ticks:{font:{size:10,family:'DM Sans'},color:'#94a3b8'} },
+          y:{ grid:{color:'rgba(15,23,42,0.05)'}, ticks:{font:{size:10,family:'DM Sans'},color:'#94a3b8'}, border:{display:false} }
+        }
+      }
+    });
+  }
+}
+
+// ── QR Codes ─────────────────────────────────────────────────
+async function loadQRCodes() {
+  const data = await api('/qr');
+  if (!data.success) return;
+  allQRs = data.data;
+  document.getElementById('nb-qr').textContent   = allQRs.filter(q=>q.status==='active').length;
+  document.getElementById('d-qrs').textContent   = allQRs.filter(q=>q.status==='active').length;
+  document.getElementById('qr-count-sub').textContent = `${allQRs.length} QR code${allQRs.length!==1?'s':''} in this campaign`;
+
+  // Populate QR filter select for submissions
+  const sel = document.getElementById('sub-qr');
+  sel.innerHTML = '<option value="">All QR codes</option>' + allQRs.map(q=>`<option value="${q._id}">${q.label}</option>`).join('');
+
+  // Set default target URL for modal
+  document.getElementById('m-url').value = window.location.origin + '/';
+
+  const grid = document.getElementById('qr-grid');
+  grid.innerHTML = allQRs.map(q => `
+    <div class="qr-card">
+      <div class="qr-card-top">
+        <div class="qr-thumb">
+          ${q.imageUrl ? `<img src="${q.imageUrl}" alt="QR">` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`}
+        </div>
+        <span class="badge ${q.status==='active'?'gg':'ga'}">${q.status}</span>
+      </div>
+      <div class="qr-name">${q.label}</div>
+      <div class="qr-loc">${q.location || q.campaign || ''}</div>
+      <div class="qr-stats">
+        <div><div class="qr-sv">${q.scanCount.toLocaleString()}</div><div class="qr-sl">Total scans</div></div>
+        <div><div class="qr-sv">${(q.submissionCount||0).toLocaleString()}</div><div class="qr-sl">Submissions</div></div>
+      </div>
+      <div class="qr-footer">
+        ${q.imageUrl ? `<a class="qr-btn p" href="${q.imageUrl}" download="qr-${q.label}.png">Download PNG</a>` : ''}
+        <button class="qr-btn" onclick="toggleStatus('${q._id}','${q.status}')">${q.status==='active'?'Pause':'Activate'}</button>
+      </div>
+    </div>`).join('') + `
+    <div class="new-qr-card" onclick="openModal()">
+      <div class="new-qr-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+      <div style="font-size:13px;font-weight:500;color:var(--brand)">Generate new QR</div>
+      <div style="font-size:11px;color:var(--text-faint)">Add a new campaign location</div>
+    </div>`;
+}
+
+async function toggleStatus(id, current) {
+  const next = current === 'active' ? 'paused' : 'active';
+  await api(`/qr/${id}/status`, { method:'PATCH', body: JSON.stringify({ status: next }) });
+  loadQRCodes();
+}
+
+// ── Scans ────────────────────────────────────────────────────
+async function loadScans() {
+  const data = await api('/export/stats');
+  if (!data.success) return;
+  const full = await api('/qr');
+  if (!full.success) return;
+
+  const scansData = await fetch('/api/export/stats', { headers: { 'x-api-key': API_KEY } }).then(r=>r.json());
+  allScans = scansData.data?.recentScans || [];
+
+  // Fetch more scans via form route workaround — use stats recent only for demo
+  renderScans(allScans);
+}
+
+function renderScans(data) {
+  document.getElementById('scans-body').innerHTML = data.length
+    ? data.map((s,i) => `<tr>
+        <td style="color:var(--text-faint)">${i+1}</td>
+        <td class="td-p">${s.qrLabel||'—'}</td>
+        <td>${s.city||'—'}</td>
+        <td>${s.device||'—'}</td>
+        <td>${new Date(s.createdAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td>
+        <td><span class="badge ${s.formSubmitted?'gg':'gr'}">${s.formSubmitted?'Yes':'No'}</span></td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-faint)">No scan data yet — share your QR codes to start tracking</td></tr>';
+  document.getElementById('scans-pag-info').textContent = `Showing ${data.length} scan events`;
+}
+
+function filterScans() {
+  const q = document.getElementById('scan-search').value.toLowerCase();
+  const d = document.getElementById('scan-device').value;
+  renderScans(allScans.filter(s =>
+    (!q || (s.city||'').toLowerCase().includes(q) || (s.qrLabel||'').toLowerCase().includes(q)) &&
+    (!d || s.device === d)
+  ));
+}
+
+// ── Submissions ──────────────────────────────────────────────
+async function loadSubs() {
+  const data = await api('/form?limit=100');
+  if (!data.success) return;
+  allSubs = data.data;
+  renderSubs(allSubs);
+  document.getElementById('nb-sub').textContent = data.total || allSubs.length;
+}
+
+function renderSubs(data) {
+  document.getElementById('subs-body').innerHTML = data.length
+    ? data.map((s,i) => `<tr>
+        <td style="color:var(--text-faint)">${i+1}</td>
+        <td class="td-p">${s.name}</td>
+        <td>${s.phone}</td>
+        <td>${s.location}</td>
+        <td>${s.ipCity||'—'}</td>
+        <td><span class="badge bg">${s.qrLabel||'—'}</span></td>
+        <td>${new Date(s.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-faint)">No submissions yet — share your QR codes to start collecting leads</td></tr>';
+  document.getElementById('subs-pag-info').textContent = `${data.length} submission${data.length!==1?'s':''}`;
+}
+
+function filterSubs() {
+  const q  = document.getElementById('sub-search').value.toLowerCase();
+  const qr = document.getElementById('sub-qr').value;
+  renderSubs(allSubs.filter(s =>
+    (!q  || s.name.toLowerCase().includes(q) || s.phone.includes(q) || s.location.toLowerCase().includes(q)) &&
+    (!qr || s.qrId === qr)
+  ));
+}
+
+// ── Export ───────────────────────────────────────────────────
+function exportFile(type) {
+  window.open(`/api/export/${type}?apiKey=${API_KEY}`, '_blank');
+}
+
+// ── Generate QR Modal ────────────────────────────────────────
+function openModal() {
+  document.getElementById('modal-bg').classList.add('open');
+  document.getElementById('modal-result').style.display = 'none';
+  document.getElementById('gen-btn').textContent = 'Generate QR';
+  document.getElementById('gen-btn').disabled = false;
+}
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+
+async function generateQR() {
+  const label    = document.getElementById('m-label').value.trim();
+  const location = document.getElementById('m-location').value.trim();
+  const campaign = document.getElementById('m-campaign').value.trim();
+  const targetUrl= document.getElementById('m-url').value.trim();
+  if (!label || !targetUrl) { alert('Label and Target URL are required'); return; }
+
+  const btn = document.getElementById('gen-btn');
+  btn.textContent = 'Generating…'; btn.disabled = true;
+
+  const data = await api('/qr/generate', { method:'POST', body: JSON.stringify({ label, location, campaign, targetUrl }) });
+
+  if (data.success) {
+    document.getElementById('result-url').textContent   = data.data.redirectUrl;
+    document.getElementById('result-img').src           = data.data.imageUrl;
+    document.getElementById('result-dl').href           = data.data.downloadUrl;
+    document.getElementById('result-dl').download       = `qr-${label}.png`;
+    document.getElementById('modal-result').style.display = 'block';
+    btn.textContent = 'Generate another'; btn.disabled = false;
+    document.getElementById('m-label').value = '';
+    document.getElementById('m-location').value = '';
+    loadQRCodes();
+  } else {
+    alert('Error: ' + (data.error || 'Failed to generate'));
+    btn.textContent = 'Generate QR'; btn.disabled = false;
+  }
+}
+document.getElementById('modal-bg').addEventListener('click', e => { if (e.target === document.getElementById('modal-bg')) closeModal(); });
+</script>
+</body>
+</html>
